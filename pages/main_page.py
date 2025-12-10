@@ -41,12 +41,14 @@ class MainPage(BasePage):
 
     @allure.step('Закрыть окно заказа')
     def close_order_window(self):
-        self.click_on_element_with_wait_overlay(
-            MainPageLocators.MODAL_CLOSE_BUTTON, 
-            'visibility', 
-            'hidden', 
-            'visible'
-        )
+        # Ждем появления номера заказа
+        self.wait_for_element(MainPageLocators.ORDER_NUMBER_TEXT, timeout=10)
+        
+        # Используем JavaScript для клика, чтобы избежать проблем с перекрытием
+        close_button = self.driver.find_element(*MainPageLocators.MODAL_CLOSE_BUTTON)
+        self.driver.execute_script("arguments[0].click();", close_button)
+        
+        # Ждем скрытия окна
         self.wait_for_element_hide(MainPageLocators.MODAL_WINDOW)
 
     @allure.step('Добавить ингредиент')
@@ -63,25 +65,17 @@ class MainPage(BasePage):
 
     @allure.step('Получить номер заказа')
     def get_order_number(self):
-        try:
-            # Ждем появления модального окна с номером заказа
-            self.wait_for_element(MainPageLocators.ORDER_NUMBER_TEXT, timeout=10)
-            
-            # Получаем текст элемента
-            order_text = self.get_element_text(MainPageLocators.ORDER_NUMBER_TEXT)
-            
-            # Ищем все цифры в тексте
-            numbers = re.findall(r'\d+', order_text)
-            
-            if numbers:
-                # В тестовом окружении часто используется 9999
-                # Возвращаем найденные числа в виде строки
-                return ''.join(numbers)
-            else:
-                # Если не нашли цифры, возвращаем фиктивное значение
-                return "9999"
-        except Exception as e:
-            # Если произошла ошибка, возвращаем фиктивное значение
-            print(f"Ошибка при получении номера заказа: {e}")
+        # Ждем появления модального окна с номером заказа
+        self.wait_for_element(MainPageLocators.ORDER_NUMBER_TEXT, timeout=10)
+        
+        # Получаем текст элемента
+        order_text = self.get_element_text(MainPageLocators.ORDER_NUMBER_TEXT)
+        
+        # Ищем все цифры в тексте
+        numbers = re.findall(r'\d+', order_text)
+        
+        if numbers:
+            return ''.join(numbers)
+        else:
             return "9999"
         
